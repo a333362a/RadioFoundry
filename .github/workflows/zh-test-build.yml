@@ -1,0 +1,80 @@
+# Fork-only test build: Traditional Chinese glyphs (#1732) + talker alias decode (#1736).
+# Put this file on the FORK's main branch (.github/workflows/zh-test-build.yml) so
+# workflow_dispatch can trigger it; it checks out test/combined-zh itself, so the
+# draft PR #1738 diff stays clean. Not for upstream.
+name: ZH test build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dm32:
+    name: DM-32UV (C-SKY, LANG_ZH)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: test/combined-zh
+          persist-credentials: false
+          submodules: false
+      - name: Toolchain (C-SKY)
+        id: tc
+        uses: ./.github/actions/toolchain
+        with:
+          toolchain: csky
+      - name: third_party submodules
+        run: tools/checkout-submodules.sh
+      - name: Build DM-32UV with Chinese
+        env:
+          RUN: ${{ steps.tc.outputs.run }}
+        run: |
+          set -eu
+          $RUN make BOARD=dm32 BUILD=build/zh/dm32 \
+            CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y -j4
+          ls -l build/zh/dm32/rfoundry_dm32.bin
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zh-test-dm32
+          path: build/zh/dm32/rfoundry_dm32.bin
+          if-no-files-found: error
+
+  d578uva:
+    name: D578UVIII PLUS AT32 (Arm, LANG_ZH)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: test/combined-zh
+          persist-credentials: false
+          submodules: false
+      - name: Toolchain (Arm)
+        id: tc
+        uses: ./.github/actions/toolchain
+        with:
+          toolchain: arm
+      - name: third_party submodules
+        run: tools/checkout-submodules.sh
+      - name: Build D578UV AT32 with Chinese
+        env:
+          RUN: ${{ steps.tc.outputs.run }}
+        run: |
+          set -eu
+          $RUN make BOARD=d578uva BUILD=build/zh/d578uva \
+            CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y -j4
+          ls -l build/zh/d578uva/rfoundry_d578uva.bin
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zh-test-d578uva
+          path: build/zh/d578uva/rfoundry_d578uva.bin
+          if-no-files-found: error
